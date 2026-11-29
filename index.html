@@ -64,6 +64,16 @@ tr.sel td{color:var(--acc)}
 tbody tr{cursor:pointer}tbody tr:hover{background:rgba(255,255,255,.04)}
 td small{display:block;color:var(--mute);font-size:12px}
 .scroll{overflow-x:auto}
+.hours{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+.hr{flex:none;width:62px;scroll-snap-align:start;text-align:center;padding:8px 0;border-radius:14px}
+.hr:first-child{background:rgba(127,240,200,.1)}
+.hr small{display:block;color:var(--mute);font-size:13px}
+.hr>svg{width:30px;height:30px;display:block;margin:4px auto}
+.hr b{font:400 18px Outfit,sans-serif;display:block}
+.hr i{display:block;font:400 12px Outfit,sans-serif;color:var(--lo);font-style:normal;min-height:17px}
+.hw{display:flex;align-items:center;justify-content:center;gap:2px;font:400 12px Outfit,sans-serif;color:var(--mute)}
+.hw svg{width:16px;height:16px}
+.hsep{flex:none;writing-mode:vertical-rl;font-size:12px;color:var(--acc);border-left:1px solid var(--line);padding:8px 4px;scroll-snap-align:start}
 .cstat{display:grid;gap:10px}
 .big{font:600 clamp(34px,7vw,48px)/1 Outfit,sans-serif;white-space:nowrap}
 .big small{font-size:.42em;color:var(--mute);font-weight:400;margin-left:4px}
@@ -98,7 +108,7 @@ td small{display:block;color:var(--mute);font-size:12px}
     <p id="mnote">위치를 확인하면 이 지역에 가장 맞는 모델을 자동으로 골라요.</p>
   </div>
   <main id="main"><section class="msg"><p>위치를 확인하는 중…</p></section></main>
-  <p class="note">날씨·기압 데이터: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · 지역 이름: <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>. 고기압·저기압 판별은 주변 300km 지점과 해면기압을 비교한 간이 판정이며, 기상청 일기도를 대신하지 않습니다. <span id="upd"></span> 버전 1.2</p>
+  <p class="note">날씨·기압 데이터: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · 지역 이름: <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>. 고기압·저기압 판별은 주변 300km 지점과 해면기압을 비교한 간이 판정이며, 기상청 일기도를 대신하지 않습니다. <span id="upd"></span> 버전 1.3</p>
 </div>
 <script>
 {
@@ -107,6 +117,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const DIR16=["북","북북동","북동","동북동","동","동남동","남동","남남동","남","남남서","남서","서남서","서","서북서","북서","북북서"];
 const DIR8=["북","북동","동","남동","남","남서","서","북서"];
+const WD=["일","월","화","수","목","금","토"];
 const dirName=d=>DIR16[Math.round(((d%360)+360)%360/22.5)%16];
 const RAD=Math.PI/180,R_EARTH=6371;
 let place=null,data=null,heading=null,compassOn=false,cmp=null;
@@ -176,7 +187,7 @@ function airDensity(pHpa,tC,rh){
 const API="https://api.open-meteo.com/v1/forecast";
 const CUR="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
 const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
-const centerUrl=(p,m)=>`${API}?latitude=${p.lat}&longitude=${p.lon}&current=${CUR}&hourly=pressure_msl&past_hours=3&forecast_hours=1&timezone=auto&wind_speed_unit=ms&models=${m}`;
+const centerUrl=(p,m)=>`${API}?latitude=${p.lat}&longitude=${p.lon}&current=${CUR}&hourly=pressure_msl,temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m,is_day&past_hours=3&forecast_hours=48&timezone=auto&wind_speed_unit=ms&models=${m}`;
 const ringUrl=(ring,m)=>`${API}?latitude=${ring.map(r=>r[0]).join(",")}&longitude=${ring.map(r=>r[1]).join(",")}&current=pressure_msl&timezone=auto&models=${m}`;
 
 async function fetchAll(p){
@@ -328,6 +339,29 @@ function render(){
   $("main").innerHTML=`
   <p class="place">${esc(place.name)}<small>${place.lat.toFixed(3)}, ${place.lon.toFixed(3)}</small></p>
   <div class="grid">
+    <section class="full">
+      <h2>바람 나침반 <span class="badge" id="cbadge"></span></h2>
+      <div class="compass">
+        <div class="dial">${dialSvg()}</div>
+        <div class="cstat">
+          <div><div class="big">${dirName(c.wind_direction_10m)}풍<small>${Math.round(c.wind_direction_10m)}°</small></div><p class="sk">${dirName(c.wind_direction_10m)}쪽에서 불어오는 바람이에요. 초록 화살표가 바람이 흘러가는 방향이에요.</p></div>
+          <div class="kv" style="margin-top:0">
+            <div><small>풍속</small><b>${c.wind_speed_10m.toFixed(1)} m/s</b><em>${bname}</em></div>
+            <div><small>순간 돌풍</small><b>${c.wind_gusts_10m!=null?c.wind_gusts_10m.toFixed(1)+" m/s":"–"}</b></div>
+          </div>
+          <p class="expl" id="rel"></p>
+          <p class="expl">바람을 등지고 서면 <b class="L">저기압은 왼쪽</b>, <b class="H">고기압은 오른쪽</b>에 있어요(북반구, 바위스-발롯 법칙).</p>
+          <div><button class="main" id="cbtn" type="button">${compassOn?"나침반 끄기":"나침반 켜기"}</button></div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>기압 배치 · 주변 300km 비교</h2>
+      <div class="verdict"><b class="${a.kind}">${a.label}</b><span class="${a.kind}">${a.delta>=0?"+":""}${a.delta.toFixed(1)} hPa</span></div>
+      <p class="expl">${a.detail}</p>
+      <div class="fig">${ringSvg(d,a)}</div>
+      <p class="expl">주변 8개 지점 평균 <b>${a.mean.toFixed(1)}hPa</b>. 가장 높은 쪽은 <b class="H">${highSide}</b>(${a.maxR.p.toFixed(1)}), 가장 낮은 쪽은 <b class="L">${lowSide}</b>(${a.minR.p.toFixed(1)})이에요. 초록 화살표는 기압이 높은 쪽에서 낮은 쪽을 가리켜요.</p>
+    </section>
     <section>
       <h2>현재 날씨</h2>
       <div class="now">${icon(k,!!c.is_day)}<div><div class="temp">${Math.round(c.temperature_2m)}<sup>°C</sup></div><div class="cond">${label} · 체감 ${Math.round(c.apparent_temperature)}°</div></div></div>
@@ -338,28 +372,10 @@ function render(){
         <div><small>지표기압</small><b>${c.surface_pressure.toFixed(1)} hPa</b></div>
       </div>
     </section>
-    <section>
-      <h2>기압 배치 · 주변 300km 비교</h2>
-      <div class="verdict"><b class="${a.kind}">${a.label}</b><span class="${a.kind}">${a.delta>=0?"+":""}${a.delta.toFixed(1)} hPa</span></div>
-      <p class="expl">${a.detail}</p>
-      <div class="fig">${ringSvg(d,a)}</div>
-      <p class="expl">주변 8개 지점 평균 <b>${a.mean.toFixed(1)}hPa</b>. 가장 높은 쪽은 <b class="H">${highSide}</b>(${a.maxR.p.toFixed(1)}), 가장 낮은 쪽은 <b class="L">${lowSide}</b>(${a.minR.p.toFixed(1)})이에요. 초록 화살표는 기압이 높은 쪽에서 낮은 쪽을 가리켜요.</p>
-    </section>
     <section class="full">
-      <h2>바람 나침반 <span class="badge" id="cbadge"></span></h2>
-      <div class="compass">
-        <div class="dial">${dialSvg()}</div>
-        <div class="cstat">
-          <div><div class="big">${dirName(c.wind_direction_10m)}풍<small>${Math.round(c.wind_direction_10m)}°</small></div><p class="sk">${dirName(c.wind_direction_10m)}쪽에서 불어오는 바람이에요. 초록 화살표가 바람이 흘러가는 방향이에요.</p></div>
-          <div class="kv" style="margin-top:0">
-            <div><small>풍속</small><b>${c.wind_speed_10m.toFixed(1)} m/s</b><em>${bname}</em></div>
-            <div><small>순간 돌풍</small><b>${c.wind_gusts_10m.toFixed(1)} m/s</b></div>
-          </div>
-          <p class="expl" id="rel"></p>
-          <p class="expl">바람을 등지고 서면 <b class="L">저기압은 왼쪽</b>, <b class="H">고기압은 오른쪽</b>에 있어요(북반구, 바위스-발롯 법칙).</p>
-          <div><button class="main" id="cbtn" type="button">${compassOn?"나침반 끄기":"나침반 켜기"}</button></div>
-        </div>
-      </div>
+      <h2>시간별 예보 · 48시간</h2>
+      <div class="hours" id="hours">${hourlyStrip(d)}</div>
+      <p class="expl">옆으로 밀어서 보세요. 파란 숫자는 강수 확률, 작은 화살표는 바람이 흘러가는 방향이에요.</p>
     </section>
     <section class="full">
       <h2>모델별 비교 · 지금 이 위치</h2>
@@ -374,6 +390,22 @@ function render(){
   const t=new Date();$("upd").textContent=`${t.getHours()}시 ${String(t.getMinutes()).padStart(2,"0")}분 업데이트.`;
 }
 
+// 지금 시각부터 48시간 가로 스크롤 예보
+function hourlyStrip(d){
+  const h=d.h;if(!h||!h.time)return '<p class="sk">시간별 예보가 없어요.</p>';
+  const nowKey=(d.c.time||"").slice(0,13);
+  let i0=h.time.findIndex(t=>t.slice(0,13)>=nowKey);if(i0<0)i0=0;
+  const today=h.time[i0].slice(0,10);let out="";
+  for(let j=i0;j<Math.min(h.time.length,i0+48);j++){
+    const t=h.time[j],hh=+t.slice(11,13),date=t.slice(0,10);
+    if(hh===0&&j!==i0){const dt=new Date(date+"T00:00");out+=`<div class="hsep">${date===today?"":(dt.getMonth()+1)+"."+dt.getDate()+" "+WD[dt.getDay()]}</div>`}
+    const pp=h.precipitation_probability?h.precipitation_probability[j]:null,ws=h.wind_speed_10m?h.wind_speed_10m[j]:null,wd=h.wind_direction_10m?h.wind_direction_10m[j]:null;
+    const day=h.is_day&&h.is_day[j]!=null?!!h.is_day[j]:(hh>=7&&hh<18);
+    const tmp=h.temperature_2m&&h.temperature_2m[j]!=null?Math.round(h.temperature_2m[j])+"°":"–";
+    out+=`<div class="hr"><small>${j===i0?"지금":hh+"시"}</small>${icon(code(h.weather_code?h.weather_code[j]:3)[1],day)}<b>${tmp}</b><i>${pp!=null&&pp>=10?pp+"%":""}</i>${ws!=null&&wd!=null?`<span class="hw"><svg viewBox="0 0 20 20" aria-hidden="true"><path transform="rotate(${wd} 10 10)" d="M10 3v12M5.5 11l4.5 5 4.5-5" fill="none" stroke="#7ff0c8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${ws.toFixed(0)}</span>`:""}</div>`;
+  }
+  return out;
+}
 function cmpTable(){
   if(cmp===null)return '<p class="sk">모델별 값을 불러오는 중…</p>';
   if(!cmp||!cmp.length)return '<p class="sk">모델 비교를 불러오지 못했어요.</p>';
