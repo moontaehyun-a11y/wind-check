@@ -51,7 +51,19 @@ h2{font-size:15px;color:var(--mute);font-weight:600;margin:0 0 12px}
 .compass{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center}
 .dial{position:relative;aspect-ratio:1/1;max-width:400px;width:100%;margin:0 auto}
 .dial svg{position:absolute;inset:0;width:100%;height:100%}
-#rose{transition:transform .15s linear;transform-origin:50% 50%}
+.model{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 14px;margin-bottom:16px}
+.model label{color:var(--mute);font-size:14px}
+select{min-height:44px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:#171d42;color:var(--ink);font:600 15px "Gothic A1",sans-serif;max-width:100%}
+.model p{margin:0;flex-basis:100%;font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:13px;border-top:0}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td{font-family:Outfit,sans-serif}td:first-child{font-family:"Gothic A1",sans-serif}
+tr.sel td{color:var(--acc)}
+tbody tr{cursor:pointer}tbody tr:hover{background:rgba(255,255,255,.04)}
+td small{display:block;color:var(--mute);font-size:12px}
+.scroll{overflow-x:auto}
 .cstat{display:grid;gap:10px}
 .big{font:600 clamp(34px,7vw,48px)/1 Outfit,sans-serif;white-space:nowrap}
 .big small{font-size:.42em;color:var(--mute);font-weight:400;margin-left:4px}
@@ -92,7 +104,36 @@ const DIR16=["북","북북동","북동","동북동","동","동남동","남동","
 const DIR8=["북","북동","동","남동","남","남서","서","북서"];
 const dirName=d=>DIR16[Math.round(((d%360)+360)%360/22.5)%16];
 const RAD=Math.PI/180,R_EARTH=6371;
-let place=null,data=null,heading=null,compassOn=false;
+let place=null,data=null,heading=null,compassOn=false,cmp=null;
+let modelPref=store.get("wc-model")||"auto";
+
+// 예보 모델 목록 (Open-Meteo models 값)
+const MODELS={
+  best_match:{n:"Open-Meteo 자동 조합",s:"여러 모델을 지역별로 섞은 기본값"},
+  kma_seamless:{n:"기상청 KMA",s:"한반도 1.5km 고해상도(LDPS) + 전지구(GDPS)"},
+  jma_seamless:{n:"일본 기상청 JMA",s:"일본 주변 5km(MSM) + 전지구"},
+  ecmwf_ifs025:{n:"유럽 ECMWF IFS",s:"전 세계 정확도 최상위권 전지구 모델, 25km"},
+  gfs_seamless:{n:"미국 NOAA GFS",s:"미국 3km(HRRR) + 전지구"},
+  icon_seamless:{n:"독일 DWD ICON",s:"유럽 2km(ICON-D2) + 전지구"},
+  meteofrance_seamless:{n:"프랑스 Météo-France",s:"프랑스 1.3km(AROME) + 전지구"},
+  ukmo_seamless:{n:"영국 기상청 UKMO",s:"영국 2km + 전지구 10km"},
+  gem_seamless:{n:"캐나다 GEM",s:"캐나다 2.5km(HRDPS) + 전지구"},
+  cma_grapes_global:{n:"중국 CMA GRAPES",s:"중국 기상국 전지구 모델"}
+};
+const inBox=(p,a,b,c,d)=>p.lat>=a&&p.lat<=b&&p.lon>=c&&p.lon<=d;
+// 현위치를 가장 촘촘하게 덮는 지역 고해상도 모델을 고름
+function autoModel(p){
+  if(inBox(p,32.5,39.5,124,131.9))return["kma_seamless","한반도는 기상청 1.5km 고해상도 모델이 산과 바다 지형을 가장 잘 반영해요."];
+  if(inBox(p,24,46,122.9,146))return["jma_seamless","일본 주변은 일본 기상청 5km 지역 모델이 가장 촘촘해요."];
+  if(inBox(p,49.5,61,-11,2))return["ukmo_seamless","영국·아일랜드는 영국 기상청 2km 모델이 가장 촘촘해요."];
+  if(inBox(p,41,51.5,-5.5,9.8))return["meteofrance_seamless","프랑스는 Météo-France 1.3km 모델이 가장 촘촘해요."];
+  if(inBox(p,35,72,-25,45))return["icon_seamless","유럽은 독일 기상청 ICON 지역 모델이 가장 촘촘해요."];
+  if(inBox(p,24,50,-125,-66))return["gfs_seamless","미국 본토는 NOAA 3km HRRR 모델이 들어간 GFS 조합이 가장 촘촘해요."];
+  if(inBox(p,50,84,-141,-52))return["gem_seamless","캐나다는 캐나다 기상청 2.5km 모델이 가장 촘촘해요."];
+  if(inBox(p,18,54,73,135))return["cma_grapes_global","중국은 중국 기상국 모델이 현지 관측을 가장 많이 반영해요."];
+  return["ecmwf_ifs025","이 지역 전용 고해상도 모델이 없어, 전 세계 정확도가 가장 높은 ECMWF를 써요."];
+}
+const pickModel=p=>modelPref==="auto"?autoModel(p)[0]:modelPref;
 
 function code(c){
   if(c===0)return["맑음","clear"];if(c===1)return["대체로 맑음","clear"];if(c===2)return["구름 조금","partly"];if(c===3)return["흐림","cloudy"];
@@ -127,14 +168,37 @@ function airDensity(pHpa,tC,rh){
   return pd*100/(287.058*T)+pv*100/(461.495*T);
 }
 
+const API="https://api.open-meteo.com/v1/forecast";
+const CUR="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
+const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const centerUrl=(p,m)=>`${API}?latitude=${p.lat}&longitude=${p.lon}&current=${CUR}&hourly=pressure_msl&past_hours=3&forecast_hours=1&timezone=auto&wind_speed_unit=ms&models=${m}`;
+const ringUrl=(ring,m)=>`${API}?latitude=${ring.map(r=>r[0]).join(",")}&longitude=${ring.map(r=>r[1]).join(",")}&current=pressure_msl&timezone=auto&models=${m}`;
+
 async function fetchAll(p){
-  const cur="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
-  const u1=`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=${cur}&hourly=pressure_msl&past_hours=3&forecast_hours=1&timezone=auto&wind_speed_unit=ms`;
-  const ring=DIR8.map((_,i)=>dest(p.lat,p.lon,i*45,300));
-  const u2=`https://api.open-meteo.com/v1/forecast?latitude=${ring.map(r=>r[0]).join(",")}&longitude=${ring.map(r=>r[1]).join(",")}&current=pressure_msl&timezone=auto`;
-  const [a,b]=await Promise.all([fetch(u1).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch(u2).then(r=>{if(!r.ok)throw 0;return r.json()})]);
-  const arr=Array.isArray(b)?b:[b];
-  return {c:a.current,h:a.hourly,tz:a.timezone_abbreviation,ring:ring.map((r,i)=>({lat:r[0],lon:r[1],brg:i*45,p:arr[i]&&arr[i].current?arr[i].current.pressure_msl:null}))};
+  const want=pickModel(p),ring=DIR8.map((_,i)=>dest(p.lat,p.lon,i*45,300));
+  let model=want,filled=[],a,b;
+  try{[a,b]=await Promise.all([getJ(centerUrl(p,want)),getJ(ringUrl(ring,want))])}
+  catch(e){model="best_match";filled.push("all");[a,b]=await Promise.all([getJ(centerUrl(p,model)),getJ(ringUrl(ring,model))])}
+  let arr=Array.isArray(b)?b:[b];
+  // 선택한 모델에 없는 값은 기본 모델로 채움
+  const miss=CUR.split(",").filter(k=>a.current[k]==null);
+  if(miss.length&&model!=="best_match"){
+    try{const f=await getJ(centerUrl(p,"best_match"));miss.forEach(k=>{a.current[k]=f.current[k]});filled=miss}catch(e){}
+  }
+  // 300km 비교는 한 모델로만: 빈 지점이 있으면 전부 기본 모델로
+  let ringModel=model;
+  if(arr.some(x=>!x||!x.current||x.current.pressure_msl==null)&&model!=="best_match"){
+    try{const f=await getJ(ringUrl(ring,"best_match"));arr=Array.isArray(f)?f:[f];ringModel="best_match"}catch(e){}
+  }
+  return {model,ringModel,filled,c:a.current,h:a.hourly,
+    ring:ring.map((r,i)=>({lat:r[0],lon:r[1],brg:i*45,p:arr[i]&&arr[i].current?arr[i].current.pressure_msl:null}))};
+}
+// 모든 모델의 현재값을 한 번에 받아 비교
+async function fetchCompare(p){
+  const ms=Object.keys(MODELS),vars="temperature_2m,wind_speed_10m,wind_direction_10m,pressure_msl";
+  try{const j=await getJ(`${API}?latitude=${p.lat}&longitude=${p.lon}&current=${vars}&timezone=auto&wind_speed_unit=ms&models=${ms.join(",")}`);
+    return ms.map(m=>({m,t:j.current["temperature_2m_"+m],w:j.current["wind_speed_10m_"+m],d:j.current["wind_direction_10m_"+m],p:j.current["pressure_msl_"+m]})).filter(r=>r.t!=null)}
+  catch(e){return null}
 }
 
 function analyse(d){
@@ -194,42 +258,63 @@ function relative(){
   return `지금 <b>${dirName(heading)}</b>(${Math.round(heading)}°)을 보고 있어요. 바람은 <b>${side}</b> 불어와요.`;
 }
 function updateCompass(){
-  const rose=document.getElementById("rose");if(rose)rose.style.transform=`rotate(${-(heading||0)}deg)`;
   const r=$("rel");if(r)r.innerHTML=compassOn?(heading==null?"휴대폰을 수평으로 들고 8자를 그리듯 움직여 보정해 주세요.":relative()):"나침반을 켜면 휴대폰이 향한 방향에 맞춰 다이얼이 돌아가요. 지금은 위쪽이 북쪽입니다.";
   const b=$("cbadge");if(b){b.textContent=compassOn?(heading==null?"방향 신호 기다리는 중":"나침반 켜짐"):"나침반 꺼짐";b.className="badge"+(compassOn&&heading!=null?" on":"")}
 }
 
-let smooth=null;
+// 센서값(raw)은 이벤트마다 갱신, 화면 각도(shown)는 매 프레임 raw 쪽으로 부드럽게 따라감.
+// shown은 0~360으로 감지 않고 계속 이어지게 둬서 북쪽을 지날 때 한 바퀴 도는 현상이 없음.
+let raw=null,shown=0,raf=0,lastText=0,wake=null;
 function onOrient(e){
   let h=null;
   if(typeof e.webkitCompassHeading==="number")h=e.webkitCompassHeading;
   else if(e.absolute&&e.alpha!=null)h=360-e.alpha;
   if(h==null)return;
   const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
-  h=(h+so+360)%360;
-  if(smooth==null)smooth=h;else{let d=((h-smooth+540)%360)-180;smooth=smooth+d*.25}
-  heading=smooth;updateCompass();
+  raw=(h+so+360)%360;
 }
+function tick(t){
+  if(!compassOn)return;
+  if(raw!=null){
+    const cur=((shown%360)+360)%360,d=((raw-cur+540)%360)-180;
+    shown+=d*0.18;heading=((shown%360)+360)%360;
+    const rose=document.getElementById("rose");if(rose)rose.setAttribute("transform",`rotate(${(-shown).toFixed(2)} 200 200)`);
+    if(t-lastText>200){lastText=t;updateCompass()}
+  }
+  raf=requestAnimationFrame(tick);
+}
+async function keepAwake(on){
+  try{if(on&&"wakeLock" in navigator)wake=await navigator.wakeLock.request("screen");else if(!on&&wake){await wake.release();wake=null}}catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{if(compassOn&&document.visibilityState==="visible")keepAwake(true)});
 async function startCompass(){
   if(compassOn){stopCompass();return}
   try{
     if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){
       const r=await DeviceOrientationEvent.requestPermission();if(r!=="granted"){$("rel").textContent="방향 센서 권한이 거부됐어요. 설정에서 허용한 뒤 다시 눌러 주세요.";return}}
     if(!("DeviceOrientationEvent" in window)){$("rel").textContent="이 기기에는 방향 센서가 없어요. 휴대폰에서 열어 주세요.";return}
-    compassOn=true;heading=null;smooth=null;
+    compassOn=true;heading=null;raw=null;
     if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",onOrient);
     else window.addEventListener("deviceorientation",onOrient);
     $("cbtn").textContent="나침반 끄기";updateCompass();
+    cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);keepAwake(true);
     setTimeout(()=>{if(compassOn&&heading==null)$("rel").textContent="방향 신호가 오지 않아요. 휴대폰 브라우저(https 주소)에서 열었는지 확인해 주세요."},3000);
   }catch(err){$("rel").textContent="나침반을 켤 수 없어요: 이 브라우저가 방향 센서를 지원하지 않아요."}
 }
 function stopCompass(){
-  compassOn=false;heading=null;window.removeEventListener("deviceorientationabsolute",onOrient);window.removeEventListener("deviceorientation",onOrient);
+  compassOn=false;heading=null;raw=null;cancelAnimationFrame(raf);keepAwake(false);
+  shown=0;const rose=document.getElementById("rose");if(rose)rose.setAttribute("transform","rotate(0 200 200)");
+  window.removeEventListener("deviceorientationabsolute",onOrient);window.removeEventListener("deviceorientation",onOrient);
   $("cbtn").textContent="나침반 켜기";updateCompass();
 }
 
 function render(){
   const d=data,c=d.c,a=analyse(d),[label,k]=code(c.weather_code);
+  const [autoM,autoWhy]=autoModel(place),M=MODELS[d.model];
+  let modelNote=`<b style="color:var(--ink)">${esc(M.n)}</b> · ${esc(M.s)}. `+(modelPref==="auto"&&d.model===autoM?esc(autoWhy):"");
+  if(d.filled[0]==="all")modelNote+=` 선택한 모델(${esc(MODELS[pickModel(place)].n)})을 불러오지 못해 기본 조합으로 보여 드려요.`;
+  else if(d.filled.length)modelNote+=" 이 모델에 없는 값 일부는 기본 조합으로 채웠어요.";
+  if(d.ringModel!==d.model)modelNote+=" 300km 기압 비교는 지점이 모두 들어 있는 기본 조합으로 계산했어요.";
   const rho=airDensity(c.surface_pressure,c.temperature_2m,c.relative_humidity_2m),rhoPct=(rho/1.225-1)*100;
   const tend=a.tend==null?"":a.tend>=1?`3시간 동안 ${a.tend.toFixed(1)}hPa 상승 · 날씨가 좋아지는 중`:a.tend<=-1?`3시간 동안 ${Math.abs(a.tend).toFixed(1)}hPa 하강 · 날씨가 나빠질 수 있음`:"3시간 동안 거의 변화 없음";
   const lowSide=DIR8[Math.round(a.minR.brg/45)%8],highSide=DIR8[Math.round(a.maxR.brg/45)%8];
@@ -237,6 +322,14 @@ function render(){
   const bname=["고요","실바람","남실바람","산들바람","건들바람","흔들바람","된바람","센바람","큰바람","큰센바람","노대바람","왕바람","싹쓸바람"][bft<0?12:bft];
   $("main").innerHTML=`
   <p class="place">${esc(place.name)}<small>${place.lat.toFixed(3)}, ${place.lon.toFixed(3)}</small></p>
+  <div class="model">
+    <label for="msel">예보 모델</label>
+    <select id="msel">
+      <option value="auto"${modelPref==="auto"?" selected":""}>자동 추천 · ${esc(MODELS[autoM].n)}</option>
+      ${Object.entries(MODELS).map(([k,v])=>`<option value="${k}"${modelPref===k?" selected":""}>${esc(v.n)}</option>`).join("")}
+    </select>
+    <p>${modelNote}</p>
+  </div>
   <div class="grid">
     <section>
       <h2>현재 날씨</h2>
@@ -271,11 +364,29 @@ function render(){
         </div>
       </div>
     </section>
+    <section class="full">
+      <h2>모델별 비교 · 지금 이 위치</h2>
+      <div id="cmp">${cmpTable()}</div>
+    </section>
   </div>`;
   $("cbtn").onclick=startCompass;
+  $("msel").onchange=e=>setModel(e.target.value);
+  $("cmp").onclick=e=>{const tr=e.target.closest("tr[data-m]");if(tr)setModel(tr.dataset.m)};
+  if(compassOn){const rose=document.getElementById("rose");if(rose)rose.setAttribute("transform",`rotate(${(-shown).toFixed(2)} 200 200)`)}
   updateCompass();
   const t=new Date();$("upd").textContent=`${t.getHours()}시 ${String(t.getMinutes()).padStart(2,"0")}분 업데이트.`;
 }
+
+function cmpTable(){
+  if(cmp===null)return '<p class="sk">모델별 값을 불러오는 중…</p>';
+  if(!cmp||!cmp.length)return '<p class="sk">모델 비교를 불러오지 못했어요.</p>';
+  const ts=cmp.map(r=>r.t).sort((x,y)=>x-y),med=ts[Math.floor(ts.length/2)];
+  return `<div class="scroll"><table><thead><tr><th>모델</th><th>기온</th><th>바람</th><th>해면기압</th></tr></thead><tbody>${cmp.map(r=>`
+    <tr data-m="${r.m}" class="${data&&r.m===data.model?"sel":""}"><td>${esc(MODELS[r.m].n)}${r.m===autoModel(place)[0]?"<small>이 위치 추천</small>":""}</td>
+    <td>${r.t.toFixed(1)}°${Math.abs(r.t-med)>=3?" ⚠":""}</td><td>${r.w!=null?dirName(r.d)+" "+r.w.toFixed(1)+"m/s":"–"}</td><td>${r.p!=null?r.p.toFixed(1):"–"}</td></tr>`).join("")}</tbody></table></div>
+    <p class="expl">줄을 누르면 그 모델로 바뀌어요. 모델끼리 값이 크게 다르면 예보 불확실성이 큰 상황이에요. ⚠는 다른 모델들의 중간값과 3°C 이상 차이 나는 모델이에요.</p>`;
+}
+function setModel(m){modelPref=m;store.set("wc-model",m);if(place){data=null;load(place)}}
 
 function message(title,body,btn){
   $("main").innerHTML=`<section class="msg"><h2 style="color:var(--ink);font-size:20px">${esc(title)}</h2><p>${esc(body)}</p>${btn?'<button type="button" class="main" id="retry">위치 다시 요청</button>':""}</section>`;
@@ -285,8 +396,14 @@ let timer;
 async function load(p){
   place=p;store.set("wc-place",p);
   if(!data)message("데이터를 불러오는 중…","현위치와 주변 300km 지점의 기압을 모으고 있어요.",false);
+  const samePlace=cmp&&cmp.at===p.lat+","+p.lon;
+  if(!samePlace)cmp=null;
   try{data=await fetchAll(p);render()}
   catch(e){message("날씨를 불러오지 못했어요","인터넷 연결을 확인한 뒤 새로고침을 눌러 주세요.",false)}
+  if(!samePlace||Date.now()-cmp.time>9*60*1000){
+    const r=await fetchCompare(p);cmp=r||[];cmp.at=p.lat+","+p.lon;cmp.time=Date.now();
+    const el=$("cmp");if(el&&place===p)el.innerHTML=cmpTable();
+  }
   clearInterval(timer);timer=setInterval(()=>load(place),10*60*1000);
 }
 async function nameFor(lat,lon){
