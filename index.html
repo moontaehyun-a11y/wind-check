@@ -92,8 +92,13 @@ td small{display:block;color:var(--mute);font-size:12px}
     <button type="submit">검색</button>
   </form>
   <div class="results" id="results"></div>
+  <div class="model">
+    <label for="msel">예보 모델</label>
+    <select id="msel"></select>
+    <p id="mnote">위치를 확인하면 이 지역에 가장 맞는 모델을 자동으로 골라요.</p>
+  </div>
   <main id="main"><section class="msg"><p>위치를 확인하는 중…</p></section></main>
-  <p class="note">날씨·기압 데이터: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · 지역 이름: <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>. 고기압·저기압 판별은 주변 300km 지점과 해면기압을 비교한 간이 판정이며, 기상청 일기도를 대신하지 않습니다. <span id="upd"></span></p>
+  <p class="note">날씨·기압 데이터: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · 지역 이름: <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>. 고기압·저기압 판별은 주변 300km 지점과 해면기압을 비교한 간이 판정이며, 기상청 일기도를 대신하지 않습니다. <span id="upd"></span> 버전 1.2</p>
 </div>
 <script>
 {
@@ -322,14 +327,6 @@ function render(){
   const bname=["고요","실바람","남실바람","산들바람","건들바람","흔들바람","된바람","센바람","큰바람","큰센바람","노대바람","왕바람","싹쓸바람"][bft<0?12:bft];
   $("main").innerHTML=`
   <p class="place">${esc(place.name)}<small>${place.lat.toFixed(3)}, ${place.lon.toFixed(3)}</small></p>
-  <div class="model">
-    <label for="msel">예보 모델</label>
-    <select id="msel">
-      <option value="auto"${modelPref==="auto"?" selected":""}>자동 추천 · ${esc(MODELS[autoM].n)}</option>
-      ${Object.entries(MODELS).map(([k,v])=>`<option value="${k}"${modelPref===k?" selected":""}>${esc(v.n)}</option>`).join("")}
-    </select>
-    <p>${modelNote}</p>
-  </div>
   <div class="grid">
     <section>
       <h2>현재 날씨</h2>
@@ -370,7 +367,7 @@ function render(){
     </section>
   </div>`;
   $("cbtn").onclick=startCompass;
-  $("msel").onchange=e=>setModel(e.target.value);
+  fillModelSelect();$("mnote").innerHTML=modelNote;
   $("cmp").onclick=e=>{const tr=e.target.closest("tr[data-m]");if(tr)setModel(tr.dataset.m)};
   if(compassOn){const rose=document.getElementById("rose");if(rose)rose.setAttribute("transform",`rotate(${(-shown).toFixed(2)} 200 200)`)}
   updateCompass();
@@ -386,7 +383,15 @@ function cmpTable(){
     <td>${r.t.toFixed(1)}°${Math.abs(r.t-med)>=3?" ⚠":""}</td><td>${r.w!=null?dirName(r.d)+" "+r.w.toFixed(1)+"m/s":"–"}</td><td>${r.p!=null?r.p.toFixed(1):"–"}</td></tr>`).join("")}</tbody></table></div>
     <p class="expl">줄을 누르면 그 모델로 바뀌어요. 모델끼리 값이 크게 다르면 예보 불확실성이 큰 상황이에요. ⚠는 다른 모델들의 중간값과 3°C 이상 차이 나는 모델이에요.</p>`;
 }
-function setModel(m){modelPref=m;store.set("wc-model",m);if(place){data=null;load(place)}}
+function setModel(m){modelPref=m;store.set("wc-model",m);fillModelSelect();if(place){data=null;load(place)}}
+// 선택창은 페이지에 항상 있고, 위치를 알면 자동 추천 모델 이름을 붙임
+function fillModelSelect(){
+  const am=place?MODELS[autoModel(place)[0]].n:null;
+  $("msel").innerHTML=`<option value="auto">자동 추천${am?" · "+esc(am):""}</option>`+Object.entries(MODELS).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
+  $("msel").value=modelPref;
+}
+$("msel").addEventListener("change",e=>setModel(e.target.value));
+fillModelSelect();
 
 function message(title,body,btn){
   $("main").innerHTML=`<section class="msg"><h2 style="color:var(--ink);font-size:20px">${esc(title)}</h2><p>${esc(body)}</p>${btn?'<button type="button" class="main" id="retry">위치 다시 요청</button>':""}</section>`;
