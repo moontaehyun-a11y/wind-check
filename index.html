@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10142e">
+<title>Wind Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&family=Outfit:wght@200;400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10142e;--bg2:#171d42;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--ink:#f1eedf;--mute:#a4a8c6;--hi:#ff8f73;--lo:#7fc2ff;--acc:#7ff0c8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#24306e 0,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:960px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,16px) 56px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font:800 26px Outfit,sans-serif;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--acc)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+button,input{font:600 15px "Gothic A1",sans-serif;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:transparent;cursor:pointer}
+button.main{background:var(--acc);color:#0d1a2a;border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+form{display:flex;gap:6px;margin-bottom:14px}
+input{flex:1;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-size:16px;font-weight:400}
+input::placeholder{color:var(--mute)}
+.results{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 14px}
+.place{font-size:20px;font-weight:800;margin:4px 0 12px}
+.place small{display:block;font:400 13px Outfit,sans-serif;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px clamp(14px,3vw,24px)}
+h2{font-size:15px;color:var(--mute);font-weight:600;margin:0 0 12px}
+.now{display:flex;gap:16px;align-items:center}
+.now svg{width:84px;height:84px;flex:none}
+.temp{font:200 clamp(64px,12vw,96px)/1 Outfit,sans-serif;letter-spacing:-.04em}
+.temp sup{font-size:.35em;vertical-align:top;position:relative;top:.3em;font-weight:400}
+.cond{font-size:18px;font-weight:600}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.kv div{background:rgba(0,0,0,.18);border-radius:14px;padding:10px 12px}
+.kv small{display:block;color:var(--mute);font-size:13px}
+.kv b{font:600 19px Outfit,sans-serif;white-space:nowrap}
+.kv em{font-style:normal;font-size:12px;color:var(--mute);display:block}
+.verdict{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.verdict b{font:800 clamp(30px,6vw,42px)/1.05 "Gothic A1",sans-serif}
+.verdict span{font:600 18px Outfit,sans-serif;white-space:nowrap}
+.H{color:var(--hi)}.L{color:var(--lo)}.N{color:var(--ink)}
+.fig{position:relative;aspect-ratio:1/1;max-width:420px;margin:8px auto 0}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.expl{color:var(--mute);font-size:14px;margin:10px 0 0}
+.expl b{color:var(--ink);font-weight:600}
+.compass{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center}
+.dial{position:relative;aspect-ratio:1/1;max-width:400px;width:100%;margin:0 auto}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+#rose{transition:transform .15s linear;transform-origin:50% 50%}
+.cstat{display:grid;gap:10px}
+.big{font:600 clamp(34px,7vw,48px)/1 Outfit,sans-serif;white-space:nowrap}
+.big small{font-size:.42em;color:var(--mute);font-weight:400;margin-left:4px}
+.cstat p{margin:0}
+.badge{display:inline-block;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.25);font-size:13px;color:var(--mute)}
+.badge.on{color:var(--acc)}
+.msg{padding:48px 24px;text-align:center}
+.msg p{color:var(--mute);max-width:30em;margin:8px auto 18px}
+.note{color:var(--mute);font-size:13px;margin:18px 4px 0}.note a{color:inherit}
+.sk{color:var(--mute)}
+.full{grid-column:1/-1}
+@media(max-width:760px){.grid,.compass{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Wind <span>Check</span></h1>
+    <div class="tools">
+      <button id="loc" type="button">현위치</button>
+      <button id="refresh" type="button">새로고침</button>
+    </div>
+  </header>
+  <form id="search" role="search">
+    <input id="q" type="search" placeholder="도시 이름으로 찾기 (예: 제주, 부산)" aria-label="도시 검색" autocomplete="off">
+    <button type="submit">검색</button>
+  </form>
+  <div class="results" id="results"></div>
+  <main id="main"><section class="msg"><p>위치를 확인하는 중…</p></section></main>
+  <p class="note">날씨·기압 데이터: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · 지역 이름: <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>. 고기압·저기압 판별은 주변 300km 지점과 해면기압을 비교한 간이 판정이며, 기상청 일기도를 대신하지 않습니다. <span id="upd"></span></p>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DIR16=["북","북북동","북동","동북동","동","동남동","남동","남남동","남","남남서","남서","서남서","서","서북서","북서","북북서"];
+const DIR8=["북","북동","동","남동","남","남서","서","북서"];
+const dirName=d=>DIR16[Math.round(((d%360)+360)%360/22.5)%16];
+const RAD=Math.PI/180,R_EARTH=6371;
+let place=null,data=null,heading=null,compassOn=false;
+
+function code(c){
+  if(c===0)return["맑음","clear"];if(c===1)return["대체로 맑음","clear"];if(c===2)return["구름 조금","partly"];if(c===3)return["흐림","cloudy"];
+  if(c===45||c===48)return["안개","fog"];if(c>=51&&c<=57)return["이슬비","rain"];if(c>=61&&c<=67)return["비","rain"];
+  if(c>=71&&c<=77)return["눈","snow"];if(c>=80&&c<=82)return["소나기","rain"];if(c===85||c===86)return["눈 소나기","snow"];
+  if(c>=95)return["뇌우","storm"];return["알 수 없음","cloudy"];
+}
+function icon(k,day){
+  const sun='<circle cx="16" cy="16" r="7" fill="#ffd36b"/>',moon='<circle cx="16" cy="15" r="7" fill="#f6efcf"/><circle cx="19" cy="13" r="6" fill="#171d42"/>';
+  const cl=(x,y,f)=>`<g transform="translate(${x} ${y})"><circle cx="-5" cy="0" r="5" fill="${f}"/><circle cx="2" cy="-3" r="7" fill="${f}"/><rect x="-10" y="0" width="20" height="6" rx="3" fill="${f}"/></g>`;
+  let s;
+  if(k==="clear")s=day?sun:moon;
+  else if(k==="partly")s=(day?'<circle cx="12" cy="12" r="6" fill="#ffd36b"/>':'<circle cx="12" cy="11" r="5.5" fill="#f6efcf"/>')+cl(19,19,"#dfe3f2");
+  else if(k==="fog")s='<g stroke="#cfd3e6" stroke-width="2.4" stroke-linecap="round"><path d="M6 12h20M4 17h22M8 22h18"/></g>';
+  else{s=cl(16,13,k==="cloudy"?"#cfd3e6":"#aeb4cc");
+    if(k==="rain")s+='<g stroke="#7fc2ff" stroke-width="2" stroke-linecap="round"><path d="M11 23l-1.5 4M17 23l-1.5 4M23 23l-1.5 4"/></g>';
+    if(k==="snow")s+='<g fill="#fff"><circle cx="11" cy="25" r="1.6"/><circle cx="17" cy="27" r="1.6"/><circle cx="23" cy="25" r="1.6"/></g>';
+    if(k==="storm")s+='<path d="M17 20l-4 6h3l-2 5 6-7h-3l2-4z" fill="#ffd36b"/>';}
+  return `<svg viewBox="0 0 32 32" aria-hidden="true">${s}</svg>`;
+}
+
+// 기준점에서 방위각 brg(도)로 dist(km) 떨어진 지점
+function dest(lat,lon,brg,dist){
+  const d=dist/R_EARTH,t=brg*RAD,p1=lat*RAD,l1=lon*RAD;
+  const p2=Math.asin(Math.sin(p1)*Math.cos(d)+Math.cos(p1)*Math.sin(d)*Math.cos(t));
+  const l2=l1+Math.atan2(Math.sin(t)*Math.sin(d)*Math.cos(p1),Math.cos(d)-Math.sin(p1)*Math.sin(p2));
+  return [+(p2/RAD).toFixed(3),+((l2/RAD+540)%360-180).toFixed(3)];
+}
+// 습윤 공기 밀도 (kg/m³): 지표기압, 기온, 상대습도
+function airDensity(pHpa,tC,rh){
+  const T=tC+273.15,es=6.1078*Math.pow(10,7.5*tC/(tC+237.3)),pv=rh/100*es,pd=pHpa-pv;
+  return pd*100/(287.058*T)+pv*100/(461.495*T);
+}
+
+async function fetchAll(p){
+  const cur="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
+  const u1=`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=${cur}&hourly=pressure_msl&past_hours=3&forecast_hours=1&timezone=auto&wind_speed_unit=ms`;
+  const ring=DIR8.map((_,i)=>dest(p.lat,p.lon,i*45,300));
+  const u2=`https://api.open-meteo.com/v1/forecast?latitude=${ring.map(r=>r[0]).join(",")}&longitude=${ring.map(r=>r[1]).join(",")}&current=pressure_msl&timezone=auto`;
+  const [a,b]=await Promise.all([fetch(u1).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch(u2).then(r=>{if(!r.ok)throw 0;return r.json()})]);
+  const arr=Array.isArray(b)?b:[b];
+  return {c:a.current,h:a.hourly,tz:a.timezone_abbreviation,ring:ring.map((r,i)=>({lat:r[0],lon:r[1],brg:i*45,p:arr[i]&&arr[i].current?arr[i].current.pressure_msl:null}))};
+}
+
+function analyse(d){
+  const center=d.c.pressure_msl,vals=d.ring.filter(r=>r.p!=null);
+  const mean=vals.reduce((s,r)=>s+r.p,0)/vals.length;
+  const delta=center-mean;
+  const maxR=vals.reduce((a,r)=>r.p>a.p?r:a),minR=vals.reduce((a,r)=>r.p<a.p?r:a);
+  // 기압 경도: 동서·남북 성분 (hPa/600km)
+  let gx=0,gy=0;vals.forEach(r=>{gx+=r.p*Math.sin(r.brg*RAD);gy+=r.p*Math.cos(r.brg*RAD)});
+  const gradDir=(Math.atan2(gx,gy)/RAD+360)%360,gradMag=Math.hypot(gx,gy)/(vals.length/2);
+  let kind,label,detail;
+  if(delta>=1){kind="H";label=center>=maxR.p?"고기압 중심 부근":"고기압 영향권";}
+  else if(delta<=-1){kind="L";label=center<=minR.p?"저기압 중심 부근":"저기압 영향권";}
+  else{kind="N";label=gradMag>=4?"기압 경계 지역":"기압 평탄";}
+  if(kind==="H")detail="주변 300km보다 기압이 높아요. 공기가 내려앉는 곳이라 대체로 날씨가 맑고 바람이 약한 편이에요.";
+  else if(kind==="L")detail="주변 300km보다 기압이 낮아요. 공기가 올라가는 곳이라 구름이 생기고 비나 강한 바람이 오기 쉬워요.";
+  else detail=gradMag>=4?`주변 평균과는 비슷하지만 ${DIR8[Math.round(gradDir/45)%8]}쪽은 높고 반대쪽은 낮아, 고기압과 저기압 사이에 있어요. 바람이 강해지기 쉬워요.`:"주변과 기압 차이가 거의 없어요. 바람이 약하고 날씨 변화가 느린 편이에요.";
+  const hp=d.h.pressure_msl.filter(v=>v!=null),tend=hp.length>1?center-hp[0]:null;
+  return {center,mean,delta,maxR,minR,gradDir,gradMag,kind,label,detail,tend};
+}
+
+function ringSvg(d,a){
+  const C=200,Rr=140,all=[a.center,...d.ring.map(r=>r.p).filter(v=>v!=null)],mn=Math.min(...all),mx=Math.max(...all);
+  const col=v=>{const t=(v-mn)/(mx-mn||1);const c1=[127,194,255],c2=[255,143,115];return `rgb(${c1.map((c,i)=>Math.round(c+(c2[i]-c)*t)).join(",")})`};
+  let s=`<circle cx="${C}" cy="${C}" r="${Rr}" fill="none" stroke="rgba(255,255,255,.12)" stroke-dasharray="4 6"/><circle cx="${C}" cy="${C}" r="${Rr/2}" fill="none" stroke="rgba(255,255,255,.07)"/>`;
+  s+=`<text x="${C}" y="${C-Rr-30}" text-anchor="middle" font-size="13" fill="#a4a8c6">북 ↑ · 반경 300km</text>`;
+  // 높은 쪽 → 낮은 쪽 화살표
+  const ld=(a.gradDir+180)%360,ax=Math.sin(ld*RAD),ay=-Math.cos(ld*RAD);
+  if(a.gradMag>=1)s+=`<line x1="${C-ax*60}" y1="${C-ay*60}" x2="${C+ax*60}" y2="${C+ay*60}" stroke="rgba(127,240,200,.55)" stroke-width="3" marker-end="url(#ah)"/>`;
+  d.ring.forEach(r=>{if(r.p==null)return;const x=C+Math.sin(r.brg*RAD)*Rr,y=C-Math.cos(r.brg*RAD)*Rr;
+    const lx=C+Math.sin(r.brg*RAD)*(Rr+34),ly=C-Math.cos(r.brg*RAD)*(Rr+34)+5;
+    s+=`<circle cx="${x}" cy="${y}" r="13" fill="${col(r.p)}"/><text x="${lx}" y="${ly}" text-anchor="middle" font-size="15" font-family="Outfit" fill="#f1eedf">${r.p.toFixed(1)}</text>`});
+  s+=`<circle cx="${C}" cy="${C}" r="30" fill="${col(a.center)}" stroke="#10142e" stroke-width="4"/><text x="${C}" y="${C+5}" text-anchor="middle" font-size="14" font-weight="800" fill="#10142e" font-family="Outfit">${a.kind==="N"?"·":a.kind}</text>`;
+  s+=`<text x="${C}" y="${C+52}" text-anchor="middle" font-size="16" font-weight="600" font-family="Outfit" fill="#f1eedf">${a.center.toFixed(1)}</text>`;
+  return `<svg viewBox="-20 -20 440 440" role="img" aria-label="현위치와 주변 300km 지점의 해면기압"><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="rgba(127,240,200,.8)"/></marker></defs>${s}</svg>`;
+}
+
+function dialSvg(){
+  const C=200;let t="";
+  for(let i=0;i<72;i++){const a=i*5*RAD,l=i%18===0?22:i%2===0?12:6,r1=170,r2=r1-l;
+    t+=`<line x1="${C+Math.sin(a)*r1}" y1="${C-Math.cos(a)*r1}" x2="${C+Math.sin(a)*r2}" y2="${C-Math.cos(a)*r2}" stroke="${i===0?"#ff8f73":"rgba(241,238,223,.45)"}" stroke-width="${i%18===0?3:1.4}"/>`}
+  const lab=[["N",0,"#ff8f73"],["E",90],["S",180],["W",270]].map(([n,d,c])=>`<text x="${C+Math.sin(d*RAD)*124}" y="${C-Math.cos(d*RAD)*124+9}" text-anchor="middle" font-size="26" font-weight="800" font-family="Outfit" fill="${c||"#f1eedf"}" transform="rotate(${d} ${C+Math.sin(d*RAD)*124} ${C-Math.cos(d*RAD)*124})">${n}</text>`).join("");
+  const wd=data?data.c.wind_direction_10m:0;
+  // 바람이 불어오는 방향(wd)에서 반대쪽으로 향하는 화살표
+  const arrow=`<g transform="rotate(${wd} ${C} ${C})"><line x1="${C}" y1="${C-92}" x2="${C}" y2="${C+70}" stroke="#7ff0c8" stroke-width="7" stroke-linecap="round"/><path d="M${C-20} ${C+62} L${C} ${C+100} L${C+20} ${C+62}Z" fill="#7ff0c8"/><circle cx="${C}" cy="${C-96}" r="9" fill="none" stroke="#7ff0c8" stroke-width="4"/></g>`;
+  return `<svg viewBox="0 0 400 400" aria-hidden="true">
+    <circle cx="${C}" cy="${C}" r="190" fill="#171d42" stroke="rgba(255,255,255,.12)" stroke-width="2"/>
+    <g id="rose">${t}${lab}${arrow}<circle cx="${C}" cy="${C}" r="8" fill="#f1eedf"/></g>
+    <path d="M${C} 4 L${C-11} 26 L${C+11} 26Z" fill="#f1eedf"/>
+  </svg>`;
+}
+
+function relative(){
+  if(heading==null||!data)return "";
+  const rel=((data.c.wind_direction_10m-heading)%360+360)%360;
+  const side=rel<22.5||rel>=337.5?"정면에서":rel<67.5?"오른쪽 앞에서":rel<112.5?"오른쪽에서":rel<157.5?"오른쪽 뒤에서":rel<202.5?"등 뒤에서":rel<247.5?"왼쪽 뒤에서":rel<292.5?"왼쪽에서":"왼쪽 앞에서";
+  return `지금 <b>${dirName(heading)}</b>(${Math.round(heading)}°)을 보고 있어요. 바람은 <b>${side}</b> 불어와요.`;
+}
+function updateCompass(){
+  const rose=document.getElementById("rose");if(rose)rose.style.transform=`rotate(${-(heading||0)}deg)`;
+  const r=$("rel");if(r)r.innerHTML=compassOn?(heading==null?"휴대폰을 수평으로 들고 8자를 그리듯 움직여 보정해 주세요.":relative()):"나침반을 켜면 휴대폰이 향한 방향에 맞춰 다이얼이 돌아가요. 지금은 위쪽이 북쪽입니다.";
+  const b=$("cbadge");if(b){b.textContent=compassOn?(heading==null?"방향 신호 기다리는 중":"나침반 켜짐"):"나침반 꺼짐";b.className="badge"+(compassOn&&heading!=null?" on":"")}
+}
+
+let smooth=null;
+function onOrient(e){
+  let h=null;
+  if(typeof e.webkitCompassHeading==="number")h=e.webkitCompassHeading;
+  else if(e.absolute&&e.alpha!=null)h=360-e.alpha;
+  if(h==null)return;
+  const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+  h=(h+so+360)%360;
+  if(smooth==null)smooth=h;else{let d=((h-smooth+540)%360)-180;smooth=smooth+d*.25}
+  heading=smooth;updateCompass();
+}
+async function startCompass(){
+  if(compassOn){stopCompass();return}
+  try{
+    if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){
+      const r=await DeviceOrientationEvent.requestPermission();if(r!=="granted"){$("rel").textContent="방향 센서 권한이 거부됐어요. 설정에서 허용한 뒤 다시 눌러 주세요.";return}}
+    if(!("DeviceOrientationEvent" in window)){$("rel").textContent="이 기기에는 방향 센서가 없어요. 휴대폰에서 열어 주세요.";return}
+    compassOn=true;heading=null;smooth=null;
+    if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",onOrient);
+    else window.addEventListener("deviceorientation",onOrient);
+    $("cbtn").textContent="나침반 끄기";updateCompass();
+    setTimeout(()=>{if(compassOn&&heading==null)$("rel").textContent="방향 신호가 오지 않아요. 휴대폰 브라우저(https 주소)에서 열었는지 확인해 주세요."},3000);
+  }catch(err){$("rel").textContent="나침반을 켤 수 없어요: 이 브라우저가 방향 센서를 지원하지 않아요."}
+}
+function stopCompass(){
+  compassOn=false;heading=null;window.removeEventListener("deviceorientationabsolute",onOrient);window.removeEventListener("deviceorientation",onOrient);
+  $("cbtn").textContent="나침반 켜기";updateCompass();
+}
+
+function render(){
+  const d=data,c=d.c,a=analyse(d),[label,k]=code(c.weather_code);
+  const rho=airDensity(c.surface_pressure,c.temperature_2m,c.relative_humidity_2m),rhoPct=(rho/1.225-1)*100;
+  const tend=a.tend==null?"":a.tend>=1?`3시간 동안 ${a.tend.toFixed(1)}hPa 상승 · 날씨가 좋아지는 중`:a.tend<=-1?`3시간 동안 ${Math.abs(a.tend).toFixed(1)}hPa 하강 · 날씨가 나빠질 수 있음`:"3시간 동안 거의 변화 없음";
+  const lowSide=DIR8[Math.round(a.minR.brg/45)%8],highSide=DIR8[Math.round(a.maxR.brg/45)%8];
+  const bft=[0.3,1.6,3.4,5.5,8,10.8,13.9,17.2,20.8,24.5,28.5,32.7].findIndex(v=>c.wind_speed_10m<v);
+  const bname=["고요","실바람","남실바람","산들바람","건들바람","흔들바람","된바람","센바람","큰바람","큰센바람","노대바람","왕바람","싹쓸바람"][bft<0?12:bft];
+  $("main").innerHTML=`
+  <p class="place">${esc(place.name)}<small>${place.lat.toFixed(3)}, ${place.lon.toFixed(3)}</small></p>
+  <div class="grid">
+    <section>
+      <h2>현재 날씨</h2>
+      <div class="now">${icon(k,!!c.is_day)}<div><div class="temp">${Math.round(c.temperature_2m)}<sup>°C</sup></div><div class="cond">${label} · 체감 ${Math.round(c.apparent_temperature)}°</div></div></div>
+      <div class="kv">
+        <div><small>공기 밀도</small><b>${rho.toFixed(3)} kg/m³</b><em>표준(1.225)보다 ${rhoPct>=0?"+":""}${rhoPct.toFixed(1)}%</em></div>
+        <div><small>습도</small><b>${Math.round(c.relative_humidity_2m)}%</b></div>
+        <div><small>해면기압</small><b>${c.pressure_msl.toFixed(1)} hPa</b><em>${esc(tend)}</em></div>
+        <div><small>지표기압</small><b>${c.surface_pressure.toFixed(1)} hPa</b></div>
+      </div>
+    </section>
+    <section>
+      <h2>기압 배치 · 주변 300km 비교</h2>
+      <div class="verdict"><b class="${a.kind}">${a.label}</b><span class="${a.kind}">${a.delta>=0?"+":""}${a.delta.toFixed(1)} hPa</span></div>
+      <p class="expl">${a.detail}</p>
+      <div class="fig">${ringSvg(d,a)}</div>
+      <p class="expl">주변 8개 지점 평균 <b>${a.mean.toFixed(1)}hPa</b>. 가장 높은 쪽은 <b class="H">${highSide}</b>(${a.maxR.p.toFixed(1)}), 가장 낮은 쪽은 <b class="L">${lowSide}</b>(${a.minR.p.toFixed(1)})이에요. 초록 화살표는 기압이 높은 쪽에서 낮은 쪽을 가리켜요.</p>
+    </section>
+    <section class="full">
+      <h2>바람 나침반 <span class="badge" id="cbadge"></span></h2>
+      <div class="compass">
+        <div class="dial">${dialSvg()}</div>
+        <div class="cstat">
+          <div><div class="big">${dirName(c.wind_direction_10m)}풍<small>${Math.round(c.wind_direction_10m)}°</small></div><p class="sk">${dirName(c.wind_direction_10m)}쪽에서 불어오는 바람이에요. 초록 화살표가 바람이 흘러가는 방향이에요.</p></div>
+          <div class="kv" style="margin-top:0">
+            <div><small>풍속</small><b>${c.wind_speed_10m.toFixed(1)} m/s</b><em>${bname}</em></div>
+            <div><small>순간 돌풍</small><b>${c.wind_gusts_10m.toFixed(1)} m/s</b></div>
+          </div>
+          <p class="expl" id="rel"></p>
+          <p class="expl">바람을 등지고 서면 <b class="L">저기압은 왼쪽</b>, <b class="H">고기압은 오른쪽</b>에 있어요(북반구, 바위스-발롯 법칙).</p>
+          <div><button class="main" id="cbtn" type="button">${compassOn?"나침반 끄기":"나침반 켜기"}</button></div>
+        </div>
+      </div>
+    </section>
+  </div>`;
+  $("cbtn").onclick=startCompass;
+  updateCompass();
+  const t=new Date();$("upd").textContent=`${t.getHours()}시 ${String(t.getMinutes()).padStart(2,"0")}분 업데이트.`;
+}
+
+function message(title,body,btn){
+  $("main").innerHTML=`<section class="msg"><h2 style="color:var(--ink);font-size:20px">${esc(title)}</h2><p>${esc(body)}</p>${btn?'<button type="button" class="main" id="retry">위치 다시 요청</button>':""}</section>`;
+  const r=$("retry");if(r)r.onclick=locate;
+}
+let timer;
+async function load(p){
+  place=p;store.set("wc-place",p);
+  if(!data)message("데이터를 불러오는 중…","현위치와 주변 300km 지점의 기압을 모으고 있어요.",false);
+  try{data=await fetchAll(p);render()}
+  catch(e){message("날씨를 불러오지 못했어요","인터넷 연결을 확인한 뒤 새로고침을 눌러 주세요.",false)}
+  clearInterval(timer);timer=setInterval(()=>load(place),10*60*1000);
+}
+async function nameFor(lat,lon){
+  try{const j=await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ko`)).json();
+    return [j.city||j.principalSubdivision,j.locality].filter((v,i,a)=>v&&a.indexOf(v)===i).join(" ")||"현재 위치"}catch(e){return "현재 위치"}
+}
+function locate(){
+  if(!navigator.geolocation){message("위치를 쓸 수 없어요","이 브라우저는 위치 기능을 지원하지 않아요. 위 검색창에서 도시를 찾아 주세요.",false);return}
+  if(!data)message("위치를 확인하는 중…","브라우저에서 위치 권한을 허용해 주세요.",false);
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const lat=+pos.coords.latitude.toFixed(3),lon=+pos.coords.longitude.toFixed(3);
+    load({lat,lon,name:"현재 위치 · "+await nameFor(lat,lon),gps:true});
+  },err=>{
+    const s=store.get("wc-place");if(s&&!s.gps){load(s);return}
+    message("위치 권한이 필요해요",err.code===1?"주소창의 자물쇠 아이콘에서 위치를 '허용'으로 바꾸거나, 위 검색창에서 도시를 찾아 주세요.":"위치를 확인하지 못했어요. 잠시 뒤 다시 시도하거나 도시를 검색해 주세요.",true);
+  },{timeout:12000,maximumAge:5*60*1000});
+}
+$("search").addEventListener("submit",async e=>{
+  e.preventDefault();const q=$("q").value.trim();if(!q)return;
+  $("results").innerHTML='<span class="sk">찾는 중…</span>';
+  try{const j=await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=ko`)).json();
+    const list=j.results||[];
+    if(!list.length){$("results").innerHTML='<span class="sk">결과가 없어요. 다른 이름으로 찾아보세요.</span>';return}
+    $("results").innerHTML=list.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.name)}${x.admin1?" · "+esc(x.admin1):""}${x.country_code!=="KR"?" ("+esc(x.country||"")+")":""}</button>`).join("");
+    $("results").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;const x=list[+b.dataset.i];$("results").innerHTML="";$("q").value="";load({lat:x.latitude,lon:x.longitude,name:x.name})};
+  }catch(err){$("results").innerHTML='<span class="sk">검색에 실패했어요. 연결을 확인해 주세요.</span>'}
+});
+$("loc").addEventListener("click",locate);
+$("refresh").addEventListener("click",()=>{if(place)load(place);else locate()});
+const s=store.get("wc-place");if(s&&!s.gps)load(s);else locate();
+}
+</script>
+</body>
+</html>
