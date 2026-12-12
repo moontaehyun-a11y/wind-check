@@ -85,6 +85,35 @@ td small{display:block;color:var(--mute);font-size:12px}
 .note{color:var(--mute);font-size:13px;margin:18px 4px 0}.note a{color:inherit}
 .sk{color:var(--mute)}
 .full{grid-column:1/-1}
+.pyo{border-color:rgba(255,143,115,.45);background:linear-gradient(160deg,rgba(255,143,115,.10),rgba(255,255,255,.04))}
+.pyoTop{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:center}
+.pyoAim{font:800 clamp(26px,5.4vw,38px)/1.15 "Gothic A1",sans-serif;margin:2px 0 6px}
+.pyoMove{font:600 clamp(20px,4vw,26px)/1.2 "Gothic A1",sans-serif}
+.pyoMove.up{color:var(--hi)}.pyoMove.dn{color:var(--lo)}
+.pyoTgt svg{display:block;width:100%;max-width:240px;margin:0 auto;height:auto}
+.bars{margin-top:12px}
+.bar{display:grid;grid-template-columns:5.6em minmax(0,1fr) 4.6em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bar .t{position:relative;height:10px;background:rgba(0,0,0,.25);border-radius:5px}
+.bar .t::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mute)}
+.bar .t i{position:absolute;top:0;bottom:0;border-radius:5px}
+.bar .v{text-align:right;font-family:Outfit,sans-serif;white-space:nowrap}
+.bar small{display:block;color:var(--mute);font-size:11.5px;line-height:1.2}
+.pchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin-top:10px}
+.pchips div{flex:none;min-width:64px;text-align:center;background:rgba(0,0,0,.2);border-radius:12px;padding:6px 8px}
+.pchips small{display:block;color:var(--mute);font-size:12px}
+.pchips b{font:600 16px Outfit,sans-serif;white-space:nowrap}
+details.pset{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details.pset summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:32px}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.pgrid label,.pfull{display:block;font-size:13px;color:var(--mute)}
+.pgrid input,.pfull input,.pfull select{width:100%;min-height:40px;border-radius:12px;padding:0 10px;font:600 15px Outfit,"Gothic A1",sans-serif;background:rgba(0,0,0,.2)}
+.pfull{margin:8px 0}
+.seg7{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:6px 0}
+.seg7 button{min-height:44px;padding:0 2px;border-radius:12px;font-size:12px;line-height:1.15}
+.seg7 button.on{background:var(--acc);color:#0d1a2a;border-color:var(--acc)}
+.prow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.prow button{min-height:40px;font-size:14px}
+@media(max-width:760px){.pyoTop{grid-template-columns:minmax(0,1fr)}.pgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.seg7{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:760px){.grid,.compass{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -108,7 +137,7 @@ td small{display:block;color:var(--mute);font-size:12px}
     <p id="mnote">위치를 확인하면 이 지역에 가장 맞는 모델을 자동으로 골라요.</p>
   </div>
   <main id="main"><section class="msg"><p>위치를 확인하는 중…</p></section></main>
-  <p class="note">날씨·기압 데이터: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · 지역 이름: <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>. 고기압·저기압 판별은 주변 300km 지점과 해면기압을 비교한 간이 판정이며, 기상청 일기도를 대신하지 않습니다. <span id="upd"></span> 버전 1.3</p>
+  <p class="note">날씨·기압 데이터: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · 지역 이름: <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>. 고기압·저기압 판별은 주변 300km 지점과 해면기압을 비교한 간이 판정이며, 기상청 일기도를 대신하지 않습니다. <span id="upd"></span> 버전 1.4</p>
 </div>
 <script>
 {
@@ -187,7 +216,7 @@ function airDensity(pHpa,tC,rh){
 const API="https://api.open-meteo.com/v1/forecast";
 const CUR="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
 const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
-const centerUrl=(p,m)=>`${API}?latitude=${p.lat}&longitude=${p.lon}&current=${CUR}&hourly=pressure_msl,temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m,is_day&past_hours=3&forecast_hours=48&timezone=auto&wind_speed_unit=ms&models=${m}`;
+const centerUrl=(p,m)=>`${API}?latitude=${p.lat}&longitude=${p.lon}&current=${CUR}&hourly=pressure_msl,surface_pressure,relative_humidity_2m,temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m,is_day&past_hours=3&forecast_hours=48&timezone=auto&wind_speed_unit=ms&models=${m}`;
 const ringUrl=(ring,m)=>`${API}?latitude=${ring.map(r=>r[0]).join(",")}&longitude=${ring.map(r=>r[1]).join(",")}&current=pressure_msl&timezone=auto&models=${m}`;
 
 async function fetchAll(p){
@@ -206,7 +235,7 @@ async function fetchAll(p){
   if(arr.some(x=>!x||!x.current||x.current.pressure_msl==null)&&model!=="best_match"){
     try{const f=await getJ(ringUrl(ring,"best_match"));arr=Array.isArray(f)?f:[f];ringModel="best_match"}catch(e){}
   }
-  return {model,ringModel,filled,c:a.current,h:a.hourly,
+  return {model,ringModel,filled,c:a.current,h:a.hourly,elev:a.elevation,
     ring:ring.map((r,i)=>({lat:r[0],lon:r[1],brg:i*45,p:arr[i]&&arr[i].current?arr[i].current.pressure_msl:null}))};
 }
 // 모든 모델의 현재값을 한 번에 받아 비교
@@ -234,6 +263,92 @@ function analyse(d){
   else detail=gradMag>=4?`주변 평균과는 비슷하지만 ${DIR8[Math.round(gradDir/45)%8]}쪽은 높고 반대쪽은 낮아, 고기압과 저기압 사이에 있어요. 바람이 강해지기 쉬워요.`:"주변과 기압 차이가 거의 없어요. 바람이 약하고 날씨 변화가 느린 편이에요.";
   const hp=d.h.pressure_msl.filter(v=>v!=null),tend=hp.length>1?center-hp[0]:null;
   return {center,mean,delta,maxR,minR,gradDir,gradMag,kind,label,detail,tend};
+}
+
+// ===== 오늘의 표: 공기 무게·위아래 기류·앞뒤 바람으로 145m 표 높이 =====
+const TH=2.67,TW=2,C0=1.335;
+const PDEF={rT:15,rP:1015,rH:60,aim:0,kD:0.29,kV:1.14,kX:0.25,kZ:0.2,brg:"",air:"auto"};
+let PS=Object.assign({},PDEF,store.get("wc-pyo")||{});
+const toStation=(P,T,h)=>P*Math.pow(1-0.0065*h/(T+0.0065*h+273.15),5.257);
+const AIRN={"-1":"하강 강","-0.5":"하강 보통","-0.25":"하강 약","0":"없음","0.25":"상승 약","0.5":"상승 보통","1":"상승 강"};
+function airOf(a){if(PS.air!=="auto")return[+PS.air,"직접 고름"];return a.kind==="H"?[-0.25,"고기압이라 하강 약으로 봤어요"]:a.kind==="L"?[0.25,"저기압이라 상승 약으로 봤어요"]:[0,"기압이 평탄해 기류 없음으로 봤어요"];}
+// T 기온, Ps 지표기압, H 습도, ws·wd 바람, air 기류(m/s, +상승)
+function pyoCalc(T,Ps,H,ws,wd,air){
+  const elev=data&&data.elev!=null?data.elev:0,rPs=toStation(+PS.rP,+PS.rT,elev);
+  const r0=airDensity(rPs,+PS.rT,+PS.rH),r1=airDensity(Ps,T,H),tot=(r1/r0-1)*100;
+  const pP=(Ps/rPs-1)*100,pT=((+PS.rT+273.15)/(T+273.15)-1)*100,pH=tot-pP-pT;
+  let head=null,cross=null;
+  if(PS.brg!==""&&ws!=null&&wd!=null){const rel=(wd-(+PS.brg))*RAD;head=ws*Math.cos(rel);cross=ws*Math.sin(rel);}
+  const parts=[["기압",-PS.kD*pP,`${pP>=0?"+":""}${pP.toFixed(1)}% 무게`],["기온",-PS.kD*pT,`${pT>=0?"+":""}${pT.toFixed(1)}% 무게`],["습도",-PS.kD*pH,`${pH>=0?"+":""}${pH.toFixed(1)}% 무게`],["위아래 기류",PS.kV*air,AIRN[String(air)]||""]];
+  if(head!=null)parts.push(["앞뒤 바람",-PS.kX*head,head>=0.05?`맞바람 ${head.toFixed(1)}m/s`:head<=-0.05?`순풍 ${(-head).toFixed(1)}m/s`:"거의 없음"]);
+  const shift=parts.reduce((s,p)=>s+p[1],0);
+  return {r0,r1,tot,parts,shift,head,cross};
+}
+const sgn=(v,d=1)=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(d);
+const aimWords=y=>Math.abs(y)<0.05?"과녁 가운데":`과녁 가운데에서 <span style="white-space:nowrap">${y>0?"위로":"아래로"} ${Math.abs(y).toFixed(1)}개</span>`;
+function pyoSvg(shift){
+  const au=C0+(+PS.aim)*TH,an=au-shift,top=Math.max(TH+1.4,au+1.2,an+1.2),bot=-0.8,W=260,H=300;
+  const S=Math.min(H/(top-bot),W/6),cx=W/2,gy=H+bot*S,X=m=>cx+m*S,Y=m=>gy-m*S;
+  let g=`<rect width="${W}" height="${H}" rx="16" fill="#1b2350"/><rect y="${gy}" width="${W}" height="${H-gy}" fill="#2f5a43"/>`;
+  g+=`<rect x="${X(-TW/2)}" y="${Y(TH)}" width="${TW*S}" height="${TH*S}" fill="#f1ead8"/><rect x="${X(-0.72)}" y="${Y(TH*.877)}" width="${1.44*S}" height="${TH*.107*S}" fill="#211c18"/><rect x="${X(-0.7)}" y="${Y(TH*.67)}" width="${1.4*S}" height="${TH*.55*S}" fill="#211c18"/><circle cx="${X(0)}" cy="${Y(C0)}" r="${0.5*S}" fill="#c8362b"/>`;
+  const mark=(y,col,lab,dx)=>{const py=Math.max(12,Math.min(gy-4,Y(y))),px=X(0);return `<circle cx="${px}" cy="${py}" r="11" fill="none" stroke="${col}" stroke-width="3"/><path d="M${px-18} ${py}h36M${px} ${py-18}v36" stroke="${col}" stroke-width="2"/><text x="${px+dx}" y="${py+5}" font-size="13" font-weight="800" fill="${col}" text-anchor="${dx>0?"start":"end"}" style="paint-order:stroke;stroke:#1b2350;stroke-width:4px">${lab}</text>`};
+  if(Math.abs(shift)>0.05){const y1=Y(au),y2=Y(an),lx=X(0)+40;g+=`<path d="M${lx} ${y1}V${y2+(an>au?9:-9)}" stroke="#ff8f73" stroke-width="2.5"/><path d="M${lx-6} ${y2+(an>au?11:-11)}L${lx} ${y2}L${lx+6} ${y2+(an>au?11:-11)}" fill="none" stroke="#ff8f73" stroke-width="2.5"/>`;g+=mark(au,"#a4a8c6","평소 표",-24);}
+  g+=mark(Math.abs(shift)>0.05?an:au,"#7ff0c8","오늘 표",24);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="과녁 그림: 평소 표와 오늘 표">${g}</svg>`;
+}
+function pyoOut(){
+  if(!data)return"";
+  const c=data.c,a=analyse(data),[air,airWhy]=airOf(a),R=pyoCalc(c.temperature_2m,c.surface_pressure,c.relative_humidity_2m,c.wind_speed_10m,c.wind_direction_10m,air);
+  const sh=R.shift,ny=(+PS.aim)-sh/TH,tg=Math.abs(sh)/TH;
+  const move=Math.abs(sh)<=0.15?`<div class="pyoMove">평소 표 그대로</div>`:`<div class="pyoMove ${sh<0?"up":"dn"}">평소보다 ${sh<0?"올려":"내려"} ${Math.abs(sh).toFixed(1)}m <small style="font-size:.6em;color:var(--mute)">과녁 ${tg.toFixed(1)}개</small></div>`;
+  const mx=Math.max(0.8,...R.parts.map(p=>Math.abs(p[1])));
+  const bars=R.parts.map(([n,v,sub])=>{const w=Math.abs(v)/mx*50,col=v<0?"var(--hi)":"var(--lo)";return `<div class="bar"><span>${n}<small>${esc(sub)}</small></span><div class="t"><i style="${v<0?"right:50%":"left:50%"};width:${w.toFixed(1)}%;background:${col}"></i></div><span class="v">${sgn(v,2)}m</span></div>`}).join("");
+  // 시간별 표 변화 (3시간 간격, 12시간)
+  let chips="";const h=data.h;
+  if(h&&h.time&&h.surface_pressure&&h.relative_humidity_2m){
+    const nowKey=(c.time||"").slice(0,13);let i0=h.time.findIndex(t=>t.slice(0,13)>=nowKey);if(i0<0)i0=0;
+    for(let j=i0+3;j<=Math.min(h.time.length-1,i0+12);j+=3){
+      const T=h.temperature_2m[j],P=h.surface_pressure[j],Hm=h.relative_humidity_2m[j];if(T==null||P==null||Hm==null)continue;
+      const r=pyoCalc(T,P,Hm,h.wind_speed_10m?h.wind_speed_10m[j]:null,h.wind_direction_10m?h.wind_direction_10m[j]:null,air);
+      const y=(+PS.aim)-r.shift/TH;chips+=`<div><small>${+h.time[j].slice(11,13)}시</small><b>${y>=0?"+":"−"}${Math.abs(y).toFixed(1)}</b></div>`;
+    }
+  }
+  const crossTxt=R.cross!=null&&Math.abs(R.cross)>=0.3?` · 옆바람 ${R.cross>0?"오른쪽":"왼쪽"}에서 ${Math.abs(R.cross).toFixed(1)}m/s → 표를 ${R.cross>0?"오른쪽":"왼쪽"}으로 ${Math.round(Math.abs(R.cross)*PS.kZ*100)}cm`:"";
+  return `<div class="pyoTop"><div>
+      <small class="sk">오늘 표</small>
+      <div class="pyoAim">${aimWords(ny)}</div>${move}
+      <p class="expl">공기가 기준일보다 <b>${Math.abs(R.tot).toFixed(1)}% ${R.tot>=0?"무거워요":"가벼워요"}</b> (${R.r1.toFixed(3)} kg/m³). ${esc(airWhy)}.${PS.brg===""?" 사대→과녁 방향을 정하면 앞뒤 바람도 넣어 계산해요.":""}${crossTxt}</p>
+    </div><div class="pyoTgt">${pyoSvg(sh)}</div></div>
+    <div class="bars">${bars}<p class="expl" style="margin-top:4px">빨강은 화살을 짧게(표를 올리게), 파랑은 넘어가게(표를 내리게) 하는 요인이에요.</p></div>
+    ${chips?`<h2 style="margin:12px 0 2px">앞으로의 오늘 표 <span class="sk" style="font-size:12px">(과녁 가운데 기준 +위, 과녁 개수)</span></h2><div class="pchips">${chips}</div>`:""}`;
+}
+function pyoSettings(){
+  const brgOpt=`<option value="">정하지 않음 (앞뒤 바람 빼고 계산)</option>`+DIR16.map((n,i)=>`<option value="${i*22.5}">${n} (${i*22.5}°)</option>`).join("");
+  const airs=["auto","-1","-0.5","-0.25","0","0.25","0.5","1"],airL=["자동","하강<br>강","하강<br>보통","하강<br>약","없음","상승<br>약","상승<br>보통","상승<br>강"];
+  return `<details class="pset" id="pset"${store.get("wc-pyo-open")?" open":""}><summary>내 기준 설정 · 기준일, 평소 표, 사대 방향, 기류</summary>
+    <p class="expl">평소 표가 잘 맞던 날(기준일)의 날씨예요. 날씨 앱의 해면기압을 넣으세요.</p>
+    <div class="pgrid"><label>기준일 기온 °C<input id="pRT" type="number" step="0.5" inputmode="decimal" value="${PS.rT}"></label><label>해면기압 hPa<input id="pRP" type="number" step="1" inputmode="decimal" value="${PS.rP}"></label><label>습도 %<input id="pRH" type="number" step="5" inputmode="decimal" value="${PS.rH}"></label></div>
+    <div class="prow"><button type="button" id="pToRef">지금 날씨를 기준일로 저장</button></div>
+    <label class="pfull">기준일의 평소 표 높이 (과녁 가운데 기준, +위, 과녁 개수)<input id="pAim" type="number" step="0.1" inputmode="decimal" value="${PS.aim}"></label>
+    <label class="pfull">사대에서 과녁을 바라보는 방향<select id="pBrg">${brgOpt}</select></label>
+    <div class="prow"><button type="button" id="pBrgNow">지금 휴대폰이 향한 방향으로 정하기</button></div>
+    <p class="expl" style="margin-bottom:0">위아래 기류 (손등이 눌리면 하강, 손바닥이 밀리면 상승)</p>
+    <div class="seg7">${airs.map((v,i)=>`<button type="button" data-air="${v}" class="${String(PS.air)===v?"on":""}">${airL[i]}</button>`).join("")}</div>
+    <div class="pgrid"><label>밀도 1%당 m<input id="pKD" type="number" step="0.01" inputmode="decimal" value="${PS.kD}"></label><label>기류 1m/s당 m<input id="pKV" type="number" step="0.05" inputmode="decimal" value="${PS.kV}"></label><label>앞뒤바람 1m/s당 m<input id="pKX" type="number" step="0.01" inputmode="decimal" value="${PS.kX}"></label></div>
+    <div class="prow"><button type="button" id="pReset">계수 기본값으로</button></div>
+    <p class="expl">계수는 화살 속도와 공기저항을 가정한 어림값이에요. 첫 발 결과로 확인하고, 기록이 쌓이면 내 화살에 맞게 고치세요. 바람은 예보 모델의 지상 10m 값이라 사대에서 느끼는 바람과 다를 수 있어요.</p>
+  </details>`;
+}
+function pyoBind(){
+  const sec=$("pyo");if(!sec)return;
+  const upd=()=>{store.set("wc-pyo",PS);$("pyoOut").innerHTML=pyoOut()};
+  $("pset").addEventListener("toggle",e=>store.set("wc-pyo-open",e.target.open));
+  [["pRT","rT"],["pRP","rP"],["pRH","rH"],["pAim","aim"],["pKD","kD"],["pKV","kV"],["pKX","kX"]].forEach(([id,k])=>{const el=$(id);el.addEventListener("input",()=>{const v=parseFloat(el.value);if(Number.isFinite(v)){PS[k]=v;upd()}})});
+  $("pBrg").value=String(PS.brg);$("pBrg").addEventListener("change",e=>{PS.brg=e.target.value===""?"":+e.target.value;upd()});
+  $("pBrgNow").onclick=()=>{if(heading==null){$("pBrgNow").textContent="먼저 위의 '나침반 켜기'를 눌러 주세요";return}PS.brg=Math.round(heading);const o=$("pBrg");if(![...o.options].some(x=>x.value===String(PS.brg)))o.insertAdjacentHTML("beforeend",`<option value="${PS.brg}">휴대폰 방향 (${PS.brg}°)</option>`);o.value=String(PS.brg);upd()};
+  sec.querySelectorAll("[data-air]").forEach(b=>b.onclick=()=>{PS.air=b.dataset.air;sec.querySelectorAll("[data-air]").forEach(x=>x.classList.toggle("on",x===b));upd()});
+  $("pToRef").onclick=()=>{if(!data)return;const c=data.c;PS.rT=+c.temperature_2m.toFixed(1);PS.rP=+c.pressure_msl.toFixed(0);PS.rH=Math.round(c.relative_humidity_2m);$("pRT").value=PS.rT;$("pRP").value=PS.rP;$("pRH").value=PS.rH;upd()};
+  $("pReset").onclick=()=>{["kD","kV","kX"].forEach(k=>PS[k]=PDEF[k]);$("pKD").value=PS.kD;$("pKV").value=PS.kV;$("pKX").value=PS.kX;upd()};
 }
 
 function ringSvg(d,a){
@@ -339,6 +454,11 @@ function render(){
   $("main").innerHTML=`
   <p class="place">${esc(place.name)}<small>${place.lat.toFixed(3)}, ${place.lon.toFixed(3)}</small></p>
   <div class="grid">
+    <section class="full pyo" id="pyo">
+      <h2>오늘의 표 · 145m</h2>
+      <div id="pyoOut">${pyoOut()}</div>
+      ${pyoSettings()}
+    </section>
     <section class="full">
       <h2>바람 나침반 <span class="badge" id="cbadge"></span></h2>
       <div class="compass">
@@ -382,7 +502,7 @@ function render(){
       <div id="cmp">${cmpTable()}</div>
     </section>
   </div>`;
-  $("cbtn").onclick=startCompass;
+  $("cbtn").onclick=startCompass;pyoBind();
   fillModelSelect();$("mnote").innerHTML=modelNote;
   $("cmp").onclick=e=>{const tr=e.target.closest("tr[data-m]");if(tr)setModel(tr.dataset.m)};
   if(compassOn){const rose=document.getElementById("rose");if(rose)rose.setAttribute("transform",`rotate(${(-shown).toFixed(2)} 200 200)`)}
